@@ -1348,6 +1348,10 @@ export const DockAbstractAppIcon = GObject.registerClass({
         this._numberOverlayBin.hide();
 
         this._iconContainer.add_child(this._numberOverlayBin);
+        this._signalsHandler.add(this._iconContainer, Utils.ContainerSignals.CHILD_ADDED, () => {
+            this._iconContainer.set_child_above_sibling(
+                this._numberOverlayBin, null);
+        });
     }
 
     updateNumberOverlay() {
