@@ -69,6 +69,7 @@ async function _loadDeferredModules() {
 // Use __ () and N__() for the extension gettext domain, and reuse
 // the shell domain with the default _() and N_()
 const {gettext: __} = Extension;
+const isWayland = Meta.is_wayland_compositor?.() ?? true;
 
 const {signals: Signals} = imports;
 
@@ -1561,7 +1562,8 @@ const DockedDash = GObject.registerClass({
             (!Utils.supportsExtendedBarriers() ||
              !Settings.get('require-pressure-to-show'))) {
             const pointerWatcher = PointerWatcher.getPointerWatcher?.();
-            if (pointerWatcher && typeof pointerWatcher.addWatch === 'function') {
+            if (!isWayland && pointerWatcher &&
+                typeof pointerWatcher.addWatch === 'function') {
                 this._dockWatch = pointerWatcher.addWatch(
                     Settings.get('dock-dwell-check-interval') ?? DOCK_DWELL_CHECK_INTERVAL,
                     this._checkDockDwell.bind(this));
