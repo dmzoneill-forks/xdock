@@ -105,6 +105,10 @@ export class WindowPreviewMenu extends PopupMenu.PopupMenu {
     constructor(source) {
         super(source, 0.5, Utils.getPosition(source.monitorIndex));
 
+        this.sourceActor = source;
+        this.actor.reactive = true;
+        this.actor.can_focus = true;
+
         this.blockSourceEvents = false;
 
         this._source = source;

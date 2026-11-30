@@ -1724,6 +1724,15 @@ class DockCommandAppIconMenu extends PopupMenu.PopupMenu {
     constructor(source) {
         super(source, 0.5, Utils.getPosition(source.monitorIndex));
 
+        // GNOME Shell 50+ moved the PopupMenu source storage behind an
+        // implementation detail.  Keep the public sourceActor explicitly
+        // synchronized because BoxPointer.setPosition() and the popup grab
+        // both depend on it.  Without this, the menu can fall back to the
+        // stage origin and the grab does not cover the menu items.
+        this.sourceActor = source;
+        this.actor.reactive = true;
+        this.actor.can_focus = true;
+
         this._signalsHandler = new Utils.GlobalSignalsHandler(this);
         this.blockSourceEvents = true;
 
@@ -1815,6 +1824,13 @@ export function makeAppIcon(app, monitorIndex, iconAnimator, window = null) {
 const DockAppIconMenu = class DockAppIconMenu extends PopupMenu.PopupMenu {
     constructor(source) {
         super(source, 0.5, Utils.getPosition(source.monitorIndex));
+
+        // Keep positioning and input handling tied to the actual dock icon.
+        // Some GNOME Shell versions do not expose the constructor's source
+        // actor consistently after the popup actor is reparented to uiGroup.
+        this.sourceActor = source;
+        this.actor.reactive = true;
+        this.actor.can_focus = true;
 
         this._signalsHandler = new Utils.GlobalSignalsHandler(this);
 
