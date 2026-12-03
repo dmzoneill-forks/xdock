@@ -2380,6 +2380,17 @@ const KeyboardShortcuts = class DashToDockKeyboardShortcuts {
         this._gnomeKeysOverridden = false;
     }
 
+    _getActivationDock() {
+        const dockManager = DockManager.getDefault();
+
+        if (Main.layoutManager.monitors.length <= 1)
+            return dockManager.mainDock;
+
+        const monitorIndex =
+            Main.layoutManager.findMonitorForPoint(...global.get_pointer());
+        return dockManager.getDockByMonitor(monitorIndex) ?? dockManager.mainDock;
+    }
+
     _enableHotKeys() {
         if (this._hotKeysEnabled)
             return;
@@ -2396,21 +2407,24 @@ const KeyboardShortcuts = class DashToDockKeyboardShortcuts {
                 Meta.KeyBindingFlags.IGNORE_AUTOREPEAT,
                 Shell.ActionMode.NORMAL | Shell.ActionMode.OVERVIEW,
                 () => {
-                    mainDock._activateApp(appNum);
+                    const dock = this._getActivationDock() ?? mainDock;
+                    dock._activateApp(appNum);
                     this._showOverlay();
                 });
             Main.wm.addKeybinding(`app-shift-hotkey-${i + 1}`, DockManager.settings,
                 Meta.KeyBindingFlags.IGNORE_AUTOREPEAT,
                 Shell.ActionMode.NORMAL | Shell.ActionMode.OVERVIEW,
                 () => {
-                    mainDock._cycleAppWindows(appNum, true);
+                    const dock = this._getActivationDock() ?? mainDock;
+                    dock._cycleAppWindows(appNum, true);
                     this._showOverlay();
                 });
             Main.wm.addKeybinding(`app-ctrl-hotkey-${i + 1}`, DockManager.settings,
                 Meta.KeyBindingFlags.IGNORE_AUTOREPEAT,
                 Shell.ActionMode.NORMAL | Shell.ActionMode.OVERVIEW,
                 () => {
-                    mainDock._activateApp(appNum);
+                    const dock = this._getActivationDock() ?? mainDock;
+                    dock._activateApp(appNum);
                     this._showOverlay();
                 });
         }
