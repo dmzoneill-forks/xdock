@@ -4395,7 +4395,6 @@ export class DockManager {
         }
         this._dockProfiles?.destroy();
         this._dockProfiles = null;
-        this._notificationsMonitor.destroy();
         this._screencastMonitor?.destroy();
         this._screencastMonitor = null;
         this._mprisMonitor?.destroy();
@@ -4413,6 +4412,7 @@ export class DockManager {
         this._iconTheme = null;
         this._remoteModel?.destroy();
         this._appIconsDecorator?.destroy();
+        this._notificationsMonitor.destroy();
         this._volumeControl?.destroy();
         this._volumeControl = null;
         this._settings = null;
