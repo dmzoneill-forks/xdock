@@ -2528,6 +2528,9 @@ const KeyboardShortcuts = class DashToDockKeyboardShortcuts {
                     dock._show();
             }
         }
+
+        if (hotkeysOverlay)
+            this._getActivationDock()?.dash.announceNumberOverlay();
     }
 };
 
