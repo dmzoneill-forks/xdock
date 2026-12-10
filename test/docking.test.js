@@ -6327,6 +6327,26 @@ describe('Coverage boost phase 2', () => {
         }
     });
 
+    test('DashSlideContainer TOP tolerates a removed monitor', () => {
+        Settings.set('dock-position', 0); // TOP
+        Settings.set('dock-fixed', true);
+        const originalMonitors = Main.layoutManager.monitors;
+        const ext = _createCoverageMockExtension();
+        manager = new DockManager(ext);
+        const slider = manager.mainDock._slider;
+        slider.side = St.Side.TOP;
+        slider.monitorIndex = 0;
+
+        Main.layoutManager.monitors = [];
+        try {
+            expect(() => slider.vfunc_allocate(new Clutter.ActorBox(0, 0, 1920, 48)))
+                .not.toThrow();
+            expect(() => slider.vfunc_get_preferred_height(1920)).not.toThrow();
+        } finally {
+            Main.layoutManager.monitors = originalMonitors;
+        }
+    });
+
     // --- Signal handler callbacks: in-fullscreen-changed (lines 380-382) ---
 
     test('in-fullscreen-changed callback exercises barrier and visibility', () => {
