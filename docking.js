@@ -3552,6 +3552,10 @@ export class DockManager {
             this._toggle.bind(this),
         ], [
             this._settings,
+            'changed::preferred-monitor-by-serial',
+            this._toggle.bind(this),
+        ], [
+            this._settings,
             'changed::hide-missing-preferred-monitor',
             this._toggle.bind(this),
         ], [
@@ -3640,6 +3644,21 @@ export class DockManager {
             'isolate-workspaces', value => value || undefined);
     }
 
+    _getPreferredMonitorConnector(monitorManager) {
+        const preferredMonitorByConnector = Settings.get('preferred-monitor-by-connector');
+        const preferredMonitorBySerial = Settings.get('preferred-monitor-by-serial');
+
+        // Meta.MonitorManager.get_monitors() is not available on older Mutter
+        // versions, so retain connector-based selection there.
+        if (!preferredMonitorBySerial || typeof monitorManager.get_monitors !== 'function')
+            return preferredMonitorByConnector;
+
+        const monitors = monitorManager.get_monitors().filter(m =>
+            m.is_active() && m.get_serial() === preferredMonitorBySerial);
+        return monitors.length === 1
+            ? monitors[0].get_connector() : preferredMonitorByConnector;
+    }
+
     _createDocks() {
         // If there are no monitors (headless configurations, but it can also
         // happen temporary while disconnecting and reconnecting monitors), just
@@ -3655,7 +3674,8 @@ export class DockManager {
         const preferredConnector = Settings.get('preferred-monitor-by-connector');
         const isExplicitConnector = preferredConnector && preferredConnector !== 'primary';
         this._preferredMonitorIndex = preferredConnector
-            ? monitorManager.get_monitor_for_connector(preferredConnector)
+            ? monitorManager.get_monitor_for_connector(
+                this._getPreferredMonitorConnector(monitorManager))
             : -1;
 
         if (!Settings.get('multi-monitor') && isExplicitConnector &&

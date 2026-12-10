@@ -276,12 +276,20 @@ const DockSettings = GObject.registerClass({
 
         this._updatingSettings = true;
         if (active === DockMonitorEntry.ALL) {
+            this._settings.set_string('preferred-monitor-by-serial', '');
             this._settings.set_boolean('multi-monitor', true);
         } else {
-            const preferredMonitor = active === DockMonitorEntry.PRIMARY
-                ? 'primary'
-                : this._monitors[active - DockMonitorEntry.FIRST_MONITOR].connector;
-            this._settings.set_string('preferred-monitor-by-connector', preferredMonitor);
+            if (active === DockMonitorEntry.PRIMARY) {
+                this._settings.set_string('preferred-monitor-by-serial', '');
+                this._settings.set_string('preferred-monitor-by-connector', 'primary');
+            } else {
+                const monitor = this._monitors[active - DockMonitorEntry.FIRST_MONITOR];
+                const serialIsUnique = monitor.serial &&
+                    this._monitors.filter(m => m.serial === monitor.serial).length === 1;
+                this._settings.set_string('preferred-monitor-by-serial',
+                    serialIsUnique ? monitor.serial : '');
+                this._settings.set_string('preferred-monitor-by-connector', monitor.connector);
+            }
             this._settings.set_boolean('multi-monitor', false);
         }
         this._updatingSettings = false;
@@ -403,14 +411,27 @@ const DockSettings = GObject.registerClass({
         // Monitor options
         const multiMonitor = this._settings.get_boolean('multi-monitor');
         const preferredMonitorByConnector = this._settings.get_string('preferred-monitor-by-connector');
+        const preferredMonitorBySerial = this._settings.get_string('preferred-monitor-by-serial');
         const dockMonitorCombo = this._builder.get_object('dock_monitor_combo');
 
         this._monitors = [];
+        this._updatingSettings = true;
         dockMonitorCombo.remove_all();
         dockMonitorCombo.append_text(__('Primary monitor'));
         dockMonitorCombo.append_text(__('All monitors'));
         if (multiMonitor)
             dockMonitorCombo.set_active(DockMonitorEntry.ALL);
+
+        const activeMonitors = this._monitorsConfig.monitors.filter(m => m.active);
+        const serialMatches = preferredMonitorBySerial
+            ? activeMonitors.filter(m => m.serial === preferredMonitorBySerial)
+            : [];
+        const isPreferred = monitor => serialMatches.length === 1
+            ? monitor === serialMatches[0]
+            : preferredMonitorByConnector === monitor.connector;
+        const monitorName = monitor => monitor.serial && activeMonitors.some(m =>
+            m !== monitor && m.displayName === monitor.displayName)
+            ? `${monitor.displayName} (${monitor.serial})` : monitor.displayName;
 
         // Add connected monitors
         for (const monitor of this._monitorsConfig.monitors) {
@@ -420,18 +441,18 @@ const DockSettings = GObject.registerClass({
             if (monitor.isPrimary) {
                 dockMonitorCombo.append_text(
                     /* TRANSLATORS: This will be followed by Display Name - Connector. */
-                    `${__('Primary monitor: ') + monitor.displayName} - ${
+                    `${__('Primary monitor: ') + monitorName(monitor)} - ${
                         monitor.connector}`);
             } else {
                 dockMonitorCombo.append_text(
                     /* TRANSLATORS: Followed by monitor index, Display Name - Connector. */
                     `${__('Secondary monitor ') + (monitor.index + 1)} - ${
-                        monitor.displayName} - ${monitor.connector}`);
+                        monitorName(monitor)} - ${monitor.connector}`);
             }
 
             this._monitors.push(monitor);
 
-            if (!multiMonitor && preferredMonitorByConnector === monitor.connector) {
+            if (!multiMonitor && isPreferred) {
                 dockMonitorCombo.set_active(
                     DockMonitorEntry.FIRST_MONITOR + this._monitors.length - 1);
             }
@@ -439,6 +460,7 @@ const DockSettings = GObject.registerClass({
 
         if (dockMonitorCombo.get_active() < 0)
             dockMonitorCombo.set_active(DockMonitorEntry.PRIMARY);
+        this._updatingSettings = false;
     }
 
     _updateMonitorPositionRows() {
