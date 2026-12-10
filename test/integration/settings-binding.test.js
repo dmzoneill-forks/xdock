@@ -48,7 +48,7 @@ function getTests() {
         assertDefault('scroll-workspace-deadtime', 250, 'i'),
         assertDefault('wiggle-long-press-timeout', 500, 'i'),
         assertDefault('window-cycle-memory-time', 3000, 'i'),
-        assertDefault('dock-edge-dwell-width', 2, 'i'),
+        assertDefault('dock-edge-dwell-width', 4, 'i'),
         assertDefault('dock-dwell-check-interval', 100, 'i'),
         assertDefault('shelf-corner-radius-top', 6, 'i'),
         assertDefault('shelf-corner-radius-bottom', 12, 'i'),

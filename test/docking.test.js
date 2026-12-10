@@ -573,7 +573,7 @@ describe('DockedDash (real class)', () => {
             'isolate-locations': false,
             'intellihide-mode': 1,
             'dock-dwell-check-interval': 100,
-            'dock-edge-dwell-width': 2,
+            'dock-edge-dwell-width': 4,
         });
 
         // Ensure Main.overview.isDummy is false
@@ -884,7 +884,7 @@ describe('Position / translation calculation', () => {
 // ---------------------------------------------------------------------------
 
 describe('Autohide timeout logic', () => {
-    const DOCK_DWELL_EDGE_PX = 2;
+    const DOCK_DWELL_EDGE_PX = 4;
 
     function shouldDwell(x, y, position, monitor, workArea) {
         const edgePx = Settings.get('dock-edge-dwell-width') ?? DOCK_DWELL_EDGE_PX;
@@ -913,7 +913,7 @@ describe('Autohide timeout logic', () => {
         });
 
         test('pointer past edge width does not trigger dwell', () => {
-            expect(shouldDwell(3, 540, St.Side.LEFT, monitor, workArea)).toBe(false);
+            expect(shouldDwell(5, 540, St.Side.LEFT, monitor, workArea)).toBe(false);
         });
 
         test('pointer at top boundary does not trigger dwell', () => {
@@ -927,7 +927,7 @@ describe('Autohide timeout logic', () => {
         });
 
         test('pointer inside monitor does not trigger dwell', () => {
-            expect(shouldDwell(1917, 540, St.Side.RIGHT, monitor, workArea)).toBe(false);
+            expect(shouldDwell(1915, 540, St.Side.RIGHT, monitor, workArea)).toBe(false);
         });
     });
 
@@ -937,7 +937,7 @@ describe('Autohide timeout logic', () => {
         });
 
         test('pointer past edge does not trigger dwell', () => {
-            expect(shouldDwell(960, 3, St.Side.TOP, monitor, workArea)).toBe(false);
+            expect(shouldDwell(960, 5, St.Side.TOP, monitor, workArea)).toBe(false);
         });
     });
 
@@ -947,7 +947,7 @@ describe('Autohide timeout logic', () => {
         });
 
         test('pointer above edge does not trigger dwell', () => {
-            expect(shouldDwell(960, 1077, St.Side.BOTTOM, monitor, workArea)).toBe(false);
+            expect(shouldDwell(960, 1075, St.Side.BOTTOM, monitor, workArea)).toBe(false);
         });
     });
 
@@ -1016,7 +1016,7 @@ describe('Autohide timeout logic', () => {
 // ---------------------------------------------------------------------------
 
 describe('Pressure barrier edge computation', () => {
-    const DOCK_DWELL_EDGE_PX = 2;
+    const DOCK_DWELL_EDGE_PX = 4;
 
     function computeBarrierCoords(position, monitor, workArea) {
         const edgePx = Settings.get('dock-edge-dwell-width') ?? DOCK_DWELL_EDGE_PX;
@@ -1053,23 +1053,23 @@ describe('Pressure barrier edge computation', () => {
     test('LEFT barrier is vertical line at left edge', () => {
         const coords = computeBarrierCoords(St.Side.LEFT, monitor, workArea);
         expect(coords.x1).toBe(coords.x2);
-        expect(coords.x1).toBe(2);
+        expect(coords.x1).toBe(4);
     });
 
     test('RIGHT barrier is vertical line at right edge', () => {
         const coords = computeBarrierCoords(St.Side.RIGHT, monitor, workArea);
-        expect(coords.x1).toBe(1918);
+        expect(coords.x1).toBe(1916);
     });
 
     test('TOP barrier is horizontal line at top edge', () => {
         const coords = computeBarrierCoords(St.Side.TOP, monitor, workArea);
         expect(coords.y1).toBe(coords.y2);
-        expect(coords.y1).toBe(2);
+        expect(coords.y1).toBe(4);
     });
 
     test('BOTTOM barrier is horizontal at bottom edge', () => {
         const coords = computeBarrierCoords(St.Side.BOTTOM, monitor, workArea);
-        expect(coords.y1).toBe(1078);
+        expect(coords.y1).toBe(1076);
     });
 
     test('custom edge width affects barrier position', () => {
@@ -3263,9 +3263,9 @@ describe('DockManager destroy cleanup', () => {
 // ---------------------------------------------------------------------------
 
 describe('Module constants', () => {
-    test('DOCK_DWELL_EDGE_PX default is 2', () => {
-        const DOCK_DWELL_EDGE_PX = 2;
-        expect(DOCK_DWELL_EDGE_PX).toBe(2);
+    test('DOCK_DWELL_EDGE_PX default is 4', () => {
+        const DOCK_DWELL_EDGE_PX = 4;
+        expect(DOCK_DWELL_EDGE_PX).toBe(4);
     });
 
     test('DOCK_DWELL_CHECK_INTERVAL default is 100', () => {
@@ -4016,6 +4016,20 @@ describe('DockManager full instantiation', () => {
 
         // For BOTTOM dock (position = St.Side.BOTTOM = 2), pointer at bottom edge
         dock._checkDockDwell(960, 1080);
+        expect(dock._dockDwelling).toBe(true);
+    });
+
+    test('dock _checkDockDwell within four pixels of edge', () => {
+        const ext = createMockExtension();
+        manager = new DockManager(ext);
+        const dock = manager.mainDock;
+
+        dock._monitor = {x: 0, y: 0, width: 1920, height: 1080, index: 0};
+        dock._dockDwelling = false;
+        dock._dockDwellTimeoutId = 0;
+        dock._box.hover = false;
+
+        dock._checkDockDwell(960, 1077);
         expect(dock._dockDwelling).toBe(true);
     });
 

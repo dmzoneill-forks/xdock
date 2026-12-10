@@ -26,7 +26,7 @@ const _defaults = {
     'scroll-workspace-deadtime': 250,
     'wiggle-long-press-timeout': 500,
     'window-cycle-memory-time': 3000,
-    'dock-edge-dwell-width': 2,
+    'dock-edge-dwell-width': 4,
     'dock-dwell-check-interval': 100,
     'shelf-corner-radius-top': 6,
     'shelf-corner-radius-bottom': 12,

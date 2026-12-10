@@ -1015,7 +1015,7 @@
       <description>Duration in ms to remember window cycling order (1000-10000).</description>
     </key>
     <key type="i" name="dock-edge-dwell-width">
-      <default>2</default>
+      <default>4</default>
       <summary>Width in pixels of the dock edge dwell trigger zone</summary>
       <description>Width in pixels of the dock edge dwell trigger zone (1-10).</description>
     </key>
