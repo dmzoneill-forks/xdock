@@ -42,6 +42,7 @@
     <value value='1' nick='FOCUS_APPLICATION_WINDOWS'/>
     <value value='2' nick='MAXIMIZED_WINDOWS'/>
     <value value='3' nick='ALWAYS_ON_TOP'/>
+    <value value='4' nick='ALL_WINDOWS_ON_MONITOR'/>
   </enum>
   <enum id='org.gnome.shell.extensions.xdock.transparency-mode'>
     <value value='0' nick='DEFAULT'/>
@@ -152,7 +153,7 @@
     <key name="intellihide-mode" enum="org.gnome.shell.extensions.xdock.intellihide-mode">
       <default>'FOCUS_APPLICATION_WINDOWS'</default>
       <summary>Define which windows are considered for intellihide.</summary>
-      <description></description>
+      <description>Choose whether the dock hides for overlapping windows, selected window types, or any visible window on the dock's monitor.</description>
     </key>
     <key type="b" name="autohide">
       <default>true</default>
