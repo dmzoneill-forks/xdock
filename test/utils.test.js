@@ -1052,6 +1052,34 @@ describe('InjectionsHandler', () => {
         expect(target.greet).toBe(original);
     });
 
+    test('preserves an external wrapper added after the injection', () => {
+        const target = {greet: name => `hello ${name}`};
+        const handler = new InjectionsHandler();
+        handler.add(target, 'greet', (original, name) => `${original(name)}!`);
+
+        const injected = target.greet;
+        target.greet = function(name) {
+            return `external(${injected.call(this, name)})`;
+        };
+
+        handler.destroy();
+        expect(target.greet('world')).toBe('external(hello world)');
+    });
+
+    test('unwinds inactive injections without dropping active wrappers', () => {
+        const target = {greet: name => `hello ${name}`};
+        const first = new InjectionsHandler();
+        const second = new InjectionsHandler();
+        first.add(target, 'greet', (original, name) => `${original(name)} first`);
+        second.add(target, 'greet', (original, name) => `${original(name)} second`);
+
+        first.destroy();
+        expect(target.greet('world')).toBe('hello world second');
+
+        second.destroy();
+        expect(target.greet('world')).toBe('hello world');
+    });
+
     test('logs error when target property is not a function', () => {
         const target = {value: 42};
         const handler = new InjectionsHandler();
