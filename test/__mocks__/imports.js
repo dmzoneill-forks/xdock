@@ -25,6 +25,9 @@ const _mockDockManagerInstance = {
 const _dockManagerSettings = {
     dockPosition: 2,            // St.Side.BOTTOM
     secondaryDockPosition: 3,   // St.Side.LEFT
+    previewClickAction: 0,
+    previewMiddleClickAction: 1,
+    previewShiftClickAction: 0,
     connect: () => _nextSigId++,
     disconnect: () => {},
 };
