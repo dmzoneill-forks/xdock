@@ -118,6 +118,7 @@ let recentlyClickedApp = null;
 let recentlyClickedAppWindows = null;
 let recentlyClickedAppIndex = 0;
 let recentlyClickedAppMonitor = -1;
+let recentlyClickedAppWorkspace = null;
 
 // Symbol for hover preview signal handlers (shared across all instances)
 const PREVIEW_HOVER_LABEL = Symbol('preview-hover');
@@ -1536,15 +1537,18 @@ export const DockAbstractAppIcon = GObject.registerClass({
 
         // If there isn't already a list of windows for the current app,
         // or the stored list is outdated, use the current windows list.
-        const monitorIsolation = Settings.get('isolate-monitors');
+        const {isolateMonitors, isolateWorkspaces} = Docking.DockManager.settings;
         if (!recentlyClickedApp ||
             recentlyClickedApp.get_id() !== this.app.get_id() ||
             !recentlyClickedAppWindows ||
             recentlyClickedAppWindows.length !== appWindows.length ||
-            (recentlyClickedAppMonitor !== this.monitorIndex && monitorIsolation)) {
+            (recentlyClickedAppMonitor !== this.monitorIndex && isolateMonitors) ||
+            (recentlyClickedAppWorkspace !== global.workspace_manager.get_active_workspace() &&
+             isolateWorkspaces)) {
             recentlyClickedApp = this.app;
             recentlyClickedAppWindows = appWindows;
             recentlyClickedAppMonitor = this.monitorIndex;
+            recentlyClickedAppWorkspace = global.workspace_manager.get_active_workspace();
             recentlyClickedAppIndex = 0;
         }
 
@@ -1575,6 +1579,7 @@ export const DockAbstractAppIcon = GObject.registerClass({
         recentlyClickedAppWindows = null;
         recentlyClickedAppIndex = 0;
         recentlyClickedAppMonitor = -1;
+        recentlyClickedAppWorkspace = null;
 
         return false;
     }
