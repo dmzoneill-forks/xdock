@@ -361,7 +361,7 @@ function createMockWindowActor({
         get_window_type: () => windowType,
         get_monitor: () => monitor,
         get_frame_rect: () => ({...frameRect}),
-        get_workspace: () => ({index: () => workspace}),
+        get_workspace: () => ({index: () => workspace, active: workspace === 0}),
         showing_on_its_workspace: () => showing,
         maximized_vertically: maximizedVertically,
         maximized_horizontally: maximizedHorizontally,
