@@ -754,10 +754,12 @@ class Transparency {
 
 
         const useLegacySignals = GObject.signal_lookup('actor-added', global.window_group);
-        const childAddedSignal = useLegacySignals ? 'actor-added' :
-            Utils.ContainerSignals?.CHILD_ADDED ?? 'child-added';
-        const childRemovedSignal = useLegacySignals ? 'actor-removed' :
-            Utils.ContainerSignals?.CHILD_REMOVED ?? 'child-removed';
+        const childAddedSignal = useLegacySignals
+            ? 'actor-added'
+            : Utils.ContainerSignals?.CHILD_ADDED ?? 'child-added';
+        const childRemovedSignal = useLegacySignals
+            ? 'actor-removed'
+            : Utils.ContainerSignals?.CHILD_REMOVED ?? 'child-removed';
         this._signalsHandler.addWithLabel(Labels.TRANSPARENCY, [
             global.window_group,
             childAddedSignal,
