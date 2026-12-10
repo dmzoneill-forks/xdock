@@ -5455,6 +5455,58 @@ describe('Coverage boost — real instance exercises', () => {
         Main.overview.visible = false;
     });
 
+    test('cancels an overview startup animation already in progress', () => {
+        Settings.set('disable-overview-on-startup', true);
+        Main.layoutManager._startingUp = true;
+
+        const overview = Main.overview;
+        const overviewActor = overview._overview;
+        const controls = overviewActor.controls;
+        const oldState = overview._shownState;
+        const oldShown = overview._shown;
+        const oldVisible = overview._visible;
+        const oldVisibleTarget = overview._visibleTarget;
+        const oldAnimationInProgress = overview._animationInProgress;
+        const oldChangeShownState = overview._changeShownState;
+        const oldHideDone = overview._hideDone;
+        const oldSearchEntryBin = controls._searchEntryBin;
+        const oldRemoveTransition = controls._stateAdjustment.remove_transition;
+
+        overview._shown = true;
+        overview._visible = true;
+        overview._visibleTarget = true;
+        overview._animationInProgress = true;
+        overview._shownState = 'SHOWING';
+        overview._changeShownState = jest.fn(state => {
+            overview._shownState = state;
+        });
+        overview._hideDone = jest.fn();
+        controls._searchEntryBin = {remove_all_transitions: jest.fn()};
+        controls._stateAdjustment.remove_transition = jest.fn();
+
+        const ext = _createCoverageMockExtension();
+        manager = new DockManager(ext);
+
+        expect(overview._shown).toBe(false);
+        expect(overview._visibleTarget).toBe(false);
+        expect(overview._animationInProgress).toBe(false);
+        expect(controls._stateAdjustment.remove_transition)
+            .toHaveBeenCalledWith('value');
+        expect(overview._changeShownState).toHaveBeenCalledWith('HIDING');
+        expect(overview._hideDone).toHaveBeenCalled();
+
+        overview._shownState = oldState;
+        overview._shown = oldShown;
+        overview._visible = oldVisible;
+        overview._visibleTarget = oldVisibleTarget;
+        overview._animationInProgress = oldAnimationInProgress;
+        overview._changeShownState = oldChangeShownState;
+        overview._hideDone = oldHideDone;
+        controls._searchEntryBin = oldSearchEntryBin;
+        controls._stateAdjustment.remove_transition = oldRemoveTransition;
+        Main.layoutManager._startingUp = false;
+    });
+
     test('_bindSettingsChanges callbacks exercise handlers', () => {
         const ext = _createCoverageMockExtension();
         manager = new DockManager(ext);
