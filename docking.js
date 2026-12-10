@@ -4117,6 +4117,35 @@ export class DockManager {
 
             const hadOverview = Main.sessionMode.hasOverview;
 
+            const cancelStartupOverview = () => {
+                const {overview} = Main;
+                const {_overview: overviewActor} = overview;
+                const {controls} = overviewActor ?? {};
+                const adjustment = controls?._stateAdjustment;
+
+                if (!overview._shown || !overview._animationInProgress ||
+                    !overviewActor || !controls || !adjustment)
+                    return;
+
+                // GNOME 51 can start the overview animation before an
+                // extension is enabled.  hide() only records the requested
+                // state while that animation is running, so stop the
+                // transitions and complete the hide path explicitly.
+                overview._shown = false;
+                overview._visibleTarget = false;
+                overview._animationInProgress = false;
+
+                adjustment?.remove_transition?.('value');
+                adjustment.value = OverviewControls.ControlsState.HIDDEN;
+
+                [overviewActor, controls, controls._searchEntryBin, controls.dash]
+                    .forEach(actor => actor?.remove_all_transitions?.());
+
+                if (overview._shownState === 'SHOWING')
+                    overview._changeShownState('HIDING');
+                overview._hideDone?.();
+            };
+
             if (Settings.get('disable-overview-on-startup')) {
                 // Tell LayoutManager to skip the overview startup animation
                 // entirely. In GNOME 50+ _startupAnimationSession() is async
@@ -4136,6 +4165,8 @@ export class DockManager {
                     OverviewAdjustment.prototype, 'value', {
                         get: () => OverviewControls.ControlsState.HIDDEN,
                     });
+
+                cancelStartupOverview();
             }
 
             // Use a dummy actor as dash during the startup animation, until
