@@ -4,7 +4,7 @@ import * as Settings from '../platform/settings.js';
 // ---------------------------------------------------------------------------
 // Globals needed by the source module
 // ---------------------------------------------------------------------------
-const mockActiveWorkspace = {index: () => 0};
+const mockActiveWorkspace = {index: () => 0, active: true};
 globalThis.global = globalThis.global ?? {};
 globalThis.global.workspace_manager = {
     get_active_workspace: () => mockActiveWorkspace,
@@ -1374,8 +1374,8 @@ describe('DockAbstractAppIcon', () => {
     });
 
     test('_cycleThroughWindows refreshes its cache after a workspace switch', () => {
-        const workspace1 = {index: () => 0};
-        const workspace2 = {index: () => 1};
+        const workspace1 = {index: () => 0, active: true};
+        const workspace2 = {index: () => 1, active: false};
         const w1 = makeWindow({workspace: workspace1});
         const w2 = makeWindow({workspace: workspace2});
         const oldGetActiveWorkspace = global.workspace_manager.get_active_workspace;
@@ -1389,6 +1389,8 @@ describe('DockAbstractAppIcon', () => {
         icon = new DockAbstractAppIcon(app, 0, animator);
 
         icon._cycleThroughWindows(false);
+        workspace1.active = false;
+        workspace2.active = true;
         activeWorkspace = workspace2;
         icon._cycleThroughWindows(false);
 

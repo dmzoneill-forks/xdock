@@ -342,11 +342,9 @@ export class Intellihide {
         const metaWin = wa.get_meta_window();
         if (!metaWin)
             return false;
-        const currentWorkspace = global.workspace_manager.get_active_workspace_index();
         const workspace = metaWin.get_workspace();
         if (!workspace)
             return false;
-        const workspaceIndex = workspace.index();
 
         // Depending on the intellihide mode, exclude non-relevent windows
         const mode = Settings.get('intellihide-mode');
@@ -394,7 +392,7 @@ export class Intellihide {
             break;
         }
 
-        if (workspaceIndex === currentWorkspace && metaWin.showing_on_its_workspace())
+        if (workspace.active && metaWin.showing_on_its_workspace())
             return true;
         else
             return false;
