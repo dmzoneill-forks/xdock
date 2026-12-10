@@ -1373,6 +1373,31 @@ describe('DockAbstractAppIcon', () => {
         expect(w1.move_to_monitor).toHaveBeenCalledWith(0);
     });
 
+    test('_cycleThroughWindows refreshes its cache after a workspace switch', () => {
+        const workspace1 = {index: () => 0};
+        const workspace2 = {index: () => 1};
+        const w1 = makeWindow({workspace: workspace1});
+        const w2 = makeWindow({workspace: workspace2});
+        const oldGetActiveWorkspace = global.workspace_manager.get_active_workspace;
+        const oldActivateWindow = Main.activateWindow;
+        let activeWorkspace = workspace1;
+
+        Settings.set('isolate-workspaces', true);
+        global.workspace_manager.get_active_workspace = () => activeWorkspace;
+        Main.activateWindow = jest.fn();
+        app = createMockApp({state: 2, windows: [w1, w2]});
+        icon = new DockAbstractAppIcon(app, 0, animator);
+
+        icon._cycleThroughWindows(false);
+        activeWorkspace = workspace2;
+        icon._cycleThroughWindows(false);
+
+        expect(Main.activateWindow).toHaveBeenLastCalledWith(w2);
+
+        global.workspace_manager.get_active_workspace = oldGetActiveWorkspace;
+        Main.activateWindow = oldActivateWindow;
+    });
+
     // -- _resetRecentlyClickedApp --
     test('_resetRecentlyClickedApp returns false', () => {
         icon = new DockAbstractAppIcon(app, 0, animator);
