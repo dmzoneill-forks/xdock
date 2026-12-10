@@ -2532,7 +2532,7 @@ const KeyboardShortcuts = class DashToDockKeyboardShortcuts {
         }
 
         if (hotkeysOverlay)
-            this._getActivationDock()?.dash.announceNumberOverlay();
+            this._getActivationDock()?.dash.announceNumberOverlay?.();
     }
 };
 

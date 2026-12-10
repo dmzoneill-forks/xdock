@@ -753,13 +753,15 @@ class Transparency {
             this._base_actor_style = '';
 
 
+        const childAddedSignal = Utils.ContainerSignals?.CHILD_ADDED ?? 'child-added';
+        const childRemovedSignal = Utils.ContainerSignals?.CHILD_REMOVED ?? 'child-removed';
         this._signalsHandler.addWithLabel(Labels.TRANSPARENCY, [
             global.window_group,
-            Utils.ContainerSignals.CHILD_ADDED,
+            childAddedSignal,
             this._onWindowActorAdded.bind(this),
         ], [
             global.window_group,
-            Utils.ContainerSignals.CHILD_REMOVED,
+            childRemovedSignal,
             this._onWindowActorRemoved.bind(this),
         ], [
             global.window_manager,
