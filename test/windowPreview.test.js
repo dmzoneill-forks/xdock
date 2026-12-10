@@ -2218,6 +2218,40 @@ describe('WindowPreviewList', () => {
         expect(setValue).toHaveBeenCalled();
     });
 
+    test('_onScrollEvent uses the modern horizontal adjustment getter', () => {
+        const source = createMockSource();
+        const menu = new WindowPreviewMenu(source);
+        menu.fromHover = true;
+        menu._redisplay();
+
+        const previewBox = menu._previewBox;
+        previewBox.isHorizontal = true;
+
+        const setValue = jest.fn();
+        const adjustment = {
+            step_increment: 10,
+            get_value: () => 0,
+            set_value: setValue,
+        };
+        previewBox.actor.get_hadjustment = jest.fn(() => adjustment);
+        previewBox.actor.hadjustment = undefined;
+
+        const mockActor = {
+            transform_stage_point: () => [true, 0, 10],
+            get_size: () => [200, 200],
+        };
+        const mockEvent = {
+            get_coords: () => [0, 0],
+            is_pointer_emulated: () => false,
+            get_scroll_direction: () => Clutter.ScrollDirection.DOWN,
+        };
+
+        const result = previewBox._onScrollEvent(mockActor, mockEvent);
+        expect(result).toBe(Clutter.EVENT_STOP);
+        expect(previewBox.actor.get_hadjustment).toHaveBeenCalled();
+        expect(setValue).toHaveBeenCalledWith(10);
+    });
+
     // --- _needsScrollbar ---
     test('_needsScrollbar returns false when max is -1 (vertical)', () => {
         const source = createMockSource();
@@ -2332,10 +2366,10 @@ describe('WindowPreviewList', () => {
         previewBox.isHorizontal = false;
 
         const setValue = jest.fn();
-        previewBox.actor.vadjustment = {
+        previewBox.actor.get_vadjustment = () => ({
             get_values: () => [0, 0, 500, 0, 0, 200],
             set_value: setValue,
-        };
+        });
 
         const mockItem = {
             translate_coordinates: () => [true, 0, 300],

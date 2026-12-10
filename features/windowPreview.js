@@ -466,6 +466,18 @@ class WindowPreviewList extends PopupMenu.PopupMenuSection {
         Main.queueDeferredWork(this._redisplayId);
     }
 
+    _getScrollAdjustment() {
+        if (this.isHorizontal) {
+            return this.actor.get_hadjustment?.() ??
+                this.actor.hadjustment ??
+                this.actor.get_hscroll_bar?.()?.get_adjustment?.();
+        }
+
+        return this.actor.get_vadjustment?.() ??
+            this.actor.vadjustment ??
+            this.actor.get_vscroll_bar?.()?.get_adjustment?.();
+    }
+
     _onScrollEvent(actor, event) {
         // Event coordinates are relative to the stage but can be transformed
         // as the actor will only receive events within his bounds.
@@ -482,12 +494,8 @@ class WindowPreviewList extends PopupMenu.PopupMenuSection {
         if (event.is_pointer_emulated())
             return Clutter.EVENT_STOP;
 
-        let adjustment, delta;
-
-        if (this.isHorizontal)
-            adjustment = this.actor.hadjustment;
-        else
-            adjustment = this.actor.vadjustment;
+        const adjustment = this._getScrollAdjustment();
+        let delta;
 
         const increment = adjustment.step_increment;
 
@@ -668,9 +676,7 @@ class WindowPreviewList extends PopupMenu.PopupMenuSection {
             item.is_destroyed?.() || this.box?.is_destroyed?.())
             return;
 
-        const adjustment = this.isHorizontal
-            ? this.actor.hadjustment
-            : this.actor.vadjustment;
+        const adjustment = this._getScrollAdjustment();
 
         const [value, , upper, , , pageSize] = adjustment.get_values();
 

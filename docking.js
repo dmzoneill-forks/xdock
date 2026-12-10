@@ -28,6 +28,7 @@ import {
 
 import {
     AnimationUtils,
+    Config,
 } from './dependencies/shell/misc.js';
 
 import {
@@ -2115,11 +2116,19 @@ const DockedDash = GObject.registerClass({
 
     // Optional features to be enabled only for the main Dock
     _enableExtraFeatures() {
+        // GNOME Shell ships shell-focus-dash-symbolic since version 46.
+        // Keep the previous icon for older supported versions.
+        const shellMajorVersion = Number.parseInt(
+            Config.PACKAGE_VERSION?.split('.')[0] ?? '45', 10);
+        const iconName = shellMajorVersion < 46
+            ? 'user-bookmarks-symbolic'
+            : 'shell-focus-dash-symbolic';
+
         // Restore dash accessibility
         Main.ctrlAltTabManager.addGroup(
             // TRANSLATORS: this is the name of the dock area on
             // the ctrl+alt+tab a11y switch.
-            this.dash, __('Dock'), 'user-bookmarks-symbolic',
+            this.dash, __('Dock'), iconName,
             {focusCallback: timestamp => this._onAccessibilityFocus(timestamp)});
     }
 

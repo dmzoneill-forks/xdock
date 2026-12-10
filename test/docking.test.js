@@ -2,7 +2,7 @@ import {jest} from '@jest/globals';
 import * as Settings from '../platform/settings.js';
 import {St, Clutter, GLib, Meta, GObject, Shell, Gio} from '../dependencies/gi.js';
 import {Main, Layout, PointerWatcher, AppFavorites, OverviewControls, WorkspaceSwitcherPopup} from '../dependencies/shell/ui.js';
-import {AnimationUtils} from '../dependencies/shell/misc.js';
+import {AnimationUtils, Config} from '../dependencies/shell/misc.js';
 import {Utils} from '../imports.js';
 
 // GJS String.prototype.format polyfill (needed by DockManager._mapExternalSetting)
@@ -6959,6 +6959,24 @@ describe('Coverage boost phase 2', () => {
         Main.ctrlAltTabManager.addGroup = jest.fn();
         dock._enableExtraFeatures();
         expect(Main.ctrlAltTabManager.addGroup).toHaveBeenCalled();
+    });
+
+    test('_enableExtraFeatures uses the GNOME 46 accessibility icon', () => {
+        const ext = _createCoverageMockExtension();
+        manager = new DockManager(ext);
+        const dock = manager.mainDock;
+        const originalVersion = Config.PACKAGE_VERSION;
+        Config.PACKAGE_VERSION = '46.0.0';
+        Main.ctrlAltTabManager.addGroup = jest.fn();
+
+        dock._enableExtraFeatures();
+
+        expect(Main.ctrlAltTabManager.addGroup).toHaveBeenCalledWith(
+            dock.dash,
+            'Dock',
+            'shell-focus-dash-symbolic',
+            expect.any(Object));
+        Config.PACKAGE_VERSION = originalVersion;
     });
 
     // --- _optionalScrollWorkspaceSwitch disable callback (lines 1844-1845) ---
