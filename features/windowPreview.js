@@ -34,6 +34,12 @@ const MAX_PREVIEW_GENERATION_ATTEMPTS = 15;
 
 const MENU_MARGINS = 10;
 
+const previewClickAction = Object.freeze({
+    ACTIVATE_WINDOW: 0,
+    CLOSE_WINDOW: 1,
+    MINIMIZE_WINDOW: 2,
+});
+
 const Labels = Object.freeze({
     HOVER: Symbol('hover'),
     WINDOW_ADDED: Symbol('window-added'),
@@ -973,8 +979,7 @@ class WindowPreviewMenuItem extends PopupMenu.PopupBaseMenuItem {
 
     vfunc_button_press_event(buttonEvent) {
         if (buttonEvent.button === Clutter.BUTTON_MIDDLE) {
-            if (this._windowCanClose())
-                this._closeWindow();
+            this._activateWithEvent(buttonEvent);
             return Clutter.EVENT_STOP;
         }
 
@@ -1118,8 +1123,48 @@ class WindowPreviewMenuItem extends PopupMenu.PopupBaseMenuItem {
     }
 
     activate() {
-        Main.activateWindow(this._window);
+        this._activateWithEvent(Clutter.get_current_event());
+    }
+
+    _activateWithEvent(event) {
+        const button = event?.get_button?.() ?? event?.button ?? Clutter.BUTTON_PRIMARY;
+        const modifiers = event?.get_state?.() ?? event?.state ?? 0;
+
+        let action = previewClickAction.ACTIVATE_WINDOW;
+        const {settings} = Docking.DockManager;
+        const {
+            previewClickAction: primaryAction,
+            previewMiddleClickAction: middleAction,
+            previewShiftClickAction: shiftAction,
+        } = settings;
+
+        if (button === Clutter.BUTTON_MIDDLE)
+            action = middleAction ?? previewClickAction.CLOSE_WINDOW;
+        else if (button === Clutter.BUTTON_PRIMARY &&
+                 (modifiers & Clutter.ModifierType.SHIFT_MASK))
+            action = shiftAction ?? previewClickAction.ACTIVATE_WINDOW;
+        else if (button === Clutter.BUTTON_PRIMARY)
+            action = primaryAction ?? previewClickAction.ACTIVATE_WINDOW;
+
+        switch (action) {
+        case previewClickAction.CLOSE_WINDOW:
+            this._closeWindow();
+            return;
+        case previewClickAction.MINIMIZE_WINDOW:
+            this._minimizeWindow();
+            break;
+        case previewClickAction.ACTIVATE_WINDOW:
+        default:
+            Main.activateWindow(this._window);
+            break;
+        }
+
         this._getTopMenu().close();
+    }
+
+    _minimizeWindow() {
+        if (this._window.can_minimize?.())
+            this._window.minimize();
     }
 
     _onDestroy() {

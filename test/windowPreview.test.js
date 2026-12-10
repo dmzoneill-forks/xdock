@@ -21,6 +21,9 @@ globalThis.global.get_current_time = () => 0;
 import * as ShellUi from '../dependencies/shell/ui.js';
 import {Clutter, GObject, GLib, Meta, St} from '../dependencies/gi.js';
 
+Clutter.BUTTON_PRIMARY = 1;
+Clutter.BUTTON_MIDDLE = 2;
+
 // PopupMenu.PopupMenu constructor must accept (source, arrowAlignment, side)
 const OrigPopupMenu = ShellUi.PopupMenu.PopupMenu;
 ShellUi.PopupMenu.PopupMenu = class PopupMenu {
@@ -1267,6 +1270,49 @@ describe('WindowPreviewMenuItem', () => {
 
         expect(closeSpy).toHaveBeenCalled();
         ShellUi.Main.activateWindow = origActivateWindow;
+    });
+
+    test('activate uses the configured primary-click action', () => {
+        const win = createMockWindow({
+            can_minimize: () => true,
+            minimize: jest.fn(),
+            delete: jest.fn(),
+        });
+        const item = new WindowPreviewMenuItem(win, St.Side.BOTTOM);
+        item._getTopMenu = () => ({close: jest.fn()});
+        Docking.DockManager.settings.previewClickAction = 2;
+
+        item.activate();
+
+        expect(win.minimize).toHaveBeenCalled();
+        Docking.DockManager.settings.previewClickAction = 0;
+    });
+
+    test('middle click uses the configured preview action', () => {
+        const win = createMockWindow({can_minimize: () => true, minimize: jest.fn()});
+        const item = new WindowPreviewMenuItem(win, St.Side.BOTTOM);
+        item._getTopMenu = () => ({close: jest.fn()});
+        Docking.DockManager.settings.previewMiddleClickAction = 2;
+
+        item.vfunc_button_press_event({button: Clutter.BUTTON_MIDDLE});
+
+        expect(win.minimize).toHaveBeenCalled();
+        Docking.DockManager.settings.previewMiddleClickAction = 1;
+    });
+
+    test('shift click uses the configured preview action', () => {
+        const win = createMockWindow({delete: jest.fn()});
+        const item = new WindowPreviewMenuItem(win, St.Side.BOTTOM);
+        item._getTopMenu = () => ({close: jest.fn()});
+        Docking.DockManager.settings.previewShiftClickAction = 1;
+
+        item._activateWithEvent({
+            get_button: () => Clutter.BUTTON_PRIMARY,
+            get_state: () => Clutter.ModifierType.SHIFT_MASK,
+        });
+
+        expect(win.delete).toHaveBeenCalled();
+        Docking.DockManager.settings.previewShiftClickAction = 0;
     });
 
     test('different positions apply correct style class', () => {
