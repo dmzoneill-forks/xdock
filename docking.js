@@ -1946,6 +1946,8 @@ const DockedDash = GObject.registerClass({
         const {desktopIconsUsableArea} = DockManager.getDefault() ?? {};
         if (!desktopIconsUsableArea)
             return;
+        if (this._box.width <= 0 || this._box.height <= 0)
+            return;
         if (this._position === St.Side.BOTTOM)
             desktopIconsUsableArea.setMargins(this.monitorIndex, 0, this._box.height, 0, 0);
         else if (this._position === St.Side.TOP)

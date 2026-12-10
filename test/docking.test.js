@@ -4681,6 +4681,21 @@ describe('Coverage boost — real instance exercises', () => {
         manager.mainDock._updateVisibleDesktop();
     });
 
+    test('_updateVisibleDesktop skips an unallocated dock box', () => {
+        const ext = _createCoverageMockExtension();
+        manager = new DockManager(ext);
+        const dock = manager.mainDock;
+        dock._intellihideIsEnabled = true;
+        dock._position = St.Side.BOTTOM;
+        dock._box.width = 0;
+        dock._box.height = 0;
+
+        const setMargins = jest.spyOn(manager.desktopIconsUsableArea, 'setMargins');
+        dock._updateVisibleDesktop();
+
+        expect(setMargins).not.toHaveBeenCalled();
+    });
+
     // --- _updateStaticBox ---
 
     test('_updateStaticBox with box on stage normalizes positions', () => {
