@@ -242,28 +242,6 @@ describe('ThemeManager construction', () => {
         mgr.destroy();
     });
 
-    test('constructor sets initial overview pseudo-class based on overview.visible', () => {
-        // overview.visible is false by default in the mock
-        const origVisible = Main.overview.visible;
-        Main.overview.visible = false;
-        const dock = makeMockDock();
-        const mgr = new ThemeManager(dock);
-        // Should have removed 'overview' pseudo-class (i.e., it should not be present)
-        expect(dock._pseudoClasses.has('overview')).toBe(false);
-        mgr.destroy();
-        Main.overview.visible = origVisible;
-    });
-
-    test('constructor adds overview pseudo-class when overview is visible', () => {
-        const origVisible = Main.overview.visible;
-        Main.overview.visible = true;
-        const dock = makeMockDock();
-        const mgr = new ThemeManager(dock);
-        expect(dock._pseudoClasses.has('overview')).toBe(true);
-        mgr.destroy();
-        Main.overview.visible = origVisible;
-    });
-
     test('constructor unblocks theme-changed and calls updateCustomTheme when mapped', () => {
         // When the dock is mapped during construction, the constructor should
         // unblock theme-changed and call updateCustomTheme
@@ -482,27 +460,8 @@ describe('_updateCustomStyleClasses', () => {
 });
 
 // ---------------------------------------------------------------------------
-// _onOverviewShowing / _onOverviewHiding
+// overview transitions
 // ---------------------------------------------------------------------------
-describe('overview pseudo-class', () => {
-    test('_onOverviewShowing adds :overview pseudo-class', () => {
-        const dock = makeMockDock();
-        const mgr = new ThemeManager(dock);
-        mgr._onOverviewShowing();
-        expect(dock._pseudoClasses.has('overview')).toBe(true);
-        mgr.destroy();
-    });
-
-    test('_onOverviewHiding removes :overview pseudo-class', () => {
-        const dock = makeMockDock();
-        const mgr = new ThemeManager(dock);
-        dock._pseudoClasses.add('overview');
-        mgr._onOverviewHiding();
-        expect(dock._pseudoClasses.has('overview')).toBe(false);
-        mgr.destroy();
-    });
-});
-
 // ---------------------------------------------------------------------------
 // _getDefaultColors
 // ---------------------------------------------------------------------------
@@ -1464,9 +1423,11 @@ describe('_dockIsNear', () => {
     });
 
     test('returns false when overview is shown', () => {
-        dock._pseudoClasses.add('overview');
+        const oldVisibleTarget = Main.overview.visibleTarget;
+        Main.overview.visibleTarget = true;
         const result = transparency._dockIsNear();
         expect(result).toBe(false);
+        Main.overview.visibleTarget = oldVisibleTarget;
     });
 
     test('returns false when no windows are near (BOTTOM position)', () => {

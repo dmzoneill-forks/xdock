@@ -3674,22 +3674,21 @@ describe('DockManager full instantiation', () => {
         expect(dock._dockState === State.HIDING || dock._dockState === State.HIDDEN).toBe(true);
     });
 
-    test('dock _onOverviewShowing adds class and animates in', () => {
+    test('dock _onOverviewShowing ignores hover and animates in', () => {
         const ext = createMockExtension();
         manager = new DockManager(ext);
         const dock = manager.mainDock;
 
         dock._onOverviewShowing();
         expect(dock._ignoreHover).toBe(true);
-        expect(dock.has_style_class_name('overview')).toBe(true);
+        expect(dock.has_style_class_name('overview')).toBe(false);
     });
 
-    test('dock _onOverviewHidden removes overview class', () => {
+    test('dock _onOverviewHidden does not mutate overview style classes', () => {
         const ext = createMockExtension();
         manager = new DockManager(ext);
         const dock = manager.mainDock;
 
-        dock.add_style_class_name('overview');
         dock._onOverviewHidden();
         expect(dock.has_style_class_name('overview')).toBe(false);
     });
@@ -4744,7 +4743,7 @@ describe('Coverage boost — real instance exercises', () => {
         dock._box.sync_hover = jest.fn();
         dock._intellihideIsEnabled = true;
         dock._onOverviewHidden();
-        expect(dock.has_style_class_name('overview')).toBe(false);
+        expect(dock.has_style_class_name('overview')).toBe(true);
         expect(Main.layoutManager.panelBox.visible).toBe(true);
         expect(dock.visible).toBe(true);
         expect(dock._slider.visible).toBe(true);
@@ -7564,7 +7563,7 @@ describe('Coverage boost phase 2', () => {
         const dock = manager.mainDock;
         // Show
         Main.overview.emit('showing');
-        expect(dock.has_style_class_name('overview')).toBe(true);
+        expect(dock.has_style_class_name('overview')).toBe(false);
         // Hiding
         Main.overview.emit('hiding');
         // Hidden
