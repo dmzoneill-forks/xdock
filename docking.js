@@ -1947,6 +1947,8 @@ const DockedDash = GObject.registerClass({
         const {desktopIconsUsableArea} = DockManager.getDefault() ?? {};
         if (!desktopIconsUsableArea)
             return;
+        if (this._box.width <= 0 || this._box.height <= 0)
+            return;
         if (this._position === St.Side.BOTTOM)
             desktopIconsUsableArea.setMargins(this.monitorIndex, 0, this._box.height, 0, 0);
         else if (this._position === St.Side.TOP)
@@ -2130,8 +2132,13 @@ const DockedDash = GObject.registerClass({
         // This was inspired to desktop-scroller@obsidien.github.com
         const onScrollEvent = event => {
             // When in overview change workspace only in windows view
-            if (Main.overview.visible)
-                return false;
+            if (Main.overview.visible) {
+                const {overviewControls} = DockManager.getDefault();
+                const inWindowsView = overviewControls._stateAdjustment.value ===
+                    OverviewControls.ControlsState.WINDOW_PICKER;
+                if (!inWindowsView || overviewControls._searchController.searchActive)
+                    return false;
+            }
 
             const activeWs = global.workspace_manager.get_active_workspace();
             let direction = null;
@@ -2140,6 +2147,9 @@ const DockedDash = GObject.registerClass({
             if (global.workspace_manager.layout_columns > global.workspace_manager.layout_rows) {
                 prevDirection = Meta.MotionDirection.UP;
                 nextDirection = Meta.MotionDirection.DOWN;
+            } else if (Clutter.get_default_text_direction() === Clutter.TextDirection.RTL) {
+                prevDirection = Meta.MotionDirection.RIGHT;
+                nextDirection = Meta.MotionDirection.LEFT;
             } else {
                 prevDirection = Meta.MotionDirection.LEFT;
                 nextDirection = Meta.MotionDirection.RIGHT;
@@ -2182,28 +2192,6 @@ const DockedDash = GObject.registerClass({
 
                 ws = activeWs.get_neighbor(direction);
 
-                if (!Main.wm._workspaceSwitcherPopup) {
-                    // Support Workspace Grid extension showing their custom
-                    // Grid Workspace Switcher
-                    if (global.workspace_manager.workspace_grid !== undefined) {
-                        Main.wm._workspaceSwitcherPopup =
-                            global.workspace_manager.workspace_grid.getWorkspaceSwitcherPopup();
-                    } else {
-                        Main.wm._workspaceSwitcherPopup = new WorkspaceSwitcherPopup.WorkspaceSwitcherPopup();
-                        this._workspaceSwitcherPopup = Main.wm._workspaceSwitcherPopup;
-
-                        this._signalsHandler.add(Main.wm._workspaceSwitcherPopup, 'destroy', actor => {
-                            delete this._workspaceSwitcherPopup;
-                            if (Main.wm._workspaceSwitcherPopup === actor)
-                                delete Main.wm._workspaceSwitcherPopup;
-                        });
-                    }
-                }
-                // Set the actor non reactive, so that it doesn't prevent the
-                // clicks events from reaching the dash actor. I can't see a reason
-                // why it should be reactive.
-                Main.wm._workspaceSwitcherPopup.reactive = false;
-
                 // If Workspace Grid is installed, let them handle the scroll behavior.
                 if (global.workspace_manager.workspace_grid !== undefined)
                     ws = global.workspace_manager.workspace_grid.actionMoveWorkspace(direction);
@@ -2211,8 +2199,31 @@ const DockedDash = GObject.registerClass({
                     Main.wm.actionMoveWorkspace(ws);
 
                 // Do not show workspaceSwitcher in overview
-                if (!Main.overview.visible)
+                if (!Main.overview.visible) {
+                    if (!Main.wm._workspaceSwitcherPopup) {
+                        // Support Workspace Grid extension showing their custom
+                        // Grid Workspace Switcher
+                        if (global.workspace_manager.workspace_grid !== undefined) {
+                            Main.wm._workspaceSwitcherPopup =
+                                global.workspace_manager.workspace_grid.getWorkspaceSwitcherPopup();
+                        } else {
+                            Main.wm._workspaceSwitcherPopup =
+                                new WorkspaceSwitcherPopup.WorkspaceSwitcherPopup();
+                            this._workspaceSwitcherPopup = Main.wm._workspaceSwitcherPopup;
+
+                            this._signalsHandler.add(Main.wm._workspaceSwitcherPopup, 'destroy', actor => {
+                                delete this._workspaceSwitcherPopup;
+                                if (Main.wm._workspaceSwitcherPopup === actor)
+                                    delete Main.wm._workspaceSwitcherPopup;
+                            });
+                        }
+                    }
+                    // Set the actor non reactive, so that it doesn't prevent the
+                    // clicks events from reaching the dash actor. I can't see a reason
+                    // why it should be reactive.
+                    Main.wm._workspaceSwitcherPopup.reactive = false;
                     Main.wm._workspaceSwitcherPopup.display(ws.index());
+                }
 
                 return true;
             } else {
@@ -4377,6 +4388,7 @@ export class IconAnimator {
     constructor(actor) {
         this._count = 0;
         this._started = false;
+        this._animationsEnabled = false;
         this._animations = {
             wiggle: [],
             jiggle: [],
@@ -4384,7 +4396,7 @@ export class IconAnimator {
         this._signalsHandler = new Utils.GlobalSignalsHandler();
         const iconAnimDuration = Settings.get('icon-animator-duration') ?? ICON_ANIMATOR_DURATION;
         this._timeline = new Clutter.Timeline({
-            duration: AnimationUtils.adjustAnimationTime(iconAnimDuration) || 1,
+            duration: iconAnimDuration,
             repeat_count: -1,
             actor,
         });
@@ -4421,8 +4433,22 @@ export class IconAnimator {
 
     _updateSettings() {
         const iconAnimDuration = Settings.get('icon-animator-duration') ?? ICON_ANIMATOR_DURATION;
-        this._timeline.set_duration(
-            AnimationUtils.adjustAnimationTime(iconAnimDuration) || 1);
+        const duration = AnimationUtils.adjustAnimationTime(iconAnimDuration);
+        const wasEnabled = this._animationsEnabled;
+        this._animationsEnabled = duration > 0;
+        if (this._animationsEnabled) {
+            this._timeline.set_duration(duration);
+            if (!wasEnabled && this._started && this._count > 0)
+                this._timeline.start();
+        } else if (wasEnabled) {
+            this._timeline.stop();
+            for (const pairs of Object.values(this._animations)) {
+                for (const {target} of pairs) {
+                    if (target.rotation_angle_z !== 0)
+                        target.rotation_angle_z = 0;
+                }
+            }
+        }
     }
 
     destroy() {
@@ -4439,14 +4465,14 @@ export class IconAnimator {
     }
 
     pause() {
-        if (this._started && this._count > 0)
+        if (this._started && this._count > 0 && this._animationsEnabled)
             this._timeline.stop();
 
         this._started = false;
     }
 
     start() {
-        if (!this._started && this._count > 0)
+        if (!this._started && this._count > 0 && this._animationsEnabled)
             this._timeline.start();
 
         this._started = true;
@@ -4459,7 +4485,7 @@ export class IconAnimator {
         if (name === 'jiggle')
             entry.phaseOffset = options.phaseOffset ?? Math.random() * 2 * Math.PI;
         this._animations[name].push(entry);
-        if (this._started && this._count === 0)
+        if (this._started && this._count === 0 && this._animationsEnabled)
             this._timeline.start();
 
         this._count++;
@@ -4473,7 +4499,7 @@ export class IconAnimator {
                 target.disconnect(pair.targetDestroyId);
                 pairs.splice(i, 1);
                 this._count--;
-                if (this._started && this._count === 0)
+                if (this._started && this._count === 0 && this._animationsEnabled)
                     this._timeline.stop();
 
                 return;

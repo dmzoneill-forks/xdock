@@ -20,6 +20,7 @@ import {
 const Labels = Object.freeze({
     RESULTS: Symbol('results'),
     ICONS: Symbol('icons'),
+    FOLDERS: Symbol('folders'),
 });
 
 export class AppIconsDecorator {
@@ -30,6 +31,7 @@ export class AppIconsDecorator {
             null, {allowNewProperty: true});
         this._indicators = new Set();
         this._resultIndicators = new Set();
+        this._decorated = new Map();
         this._updatingIcons = new WeakSet();
 
         this._patchAppIcons();
@@ -47,6 +49,7 @@ export class AppIconsDecorator {
         this._clearIndicators(Labels.RESULTS);
         delete this._indicators;
         delete this._resultIndicators;
+        delete this._decorated;
         delete this._updatingIcons;
     }
 
@@ -61,14 +64,21 @@ export class AppIconsDecorator {
         const indicatorsSet = this._indicatorsSet(label);
         indicatorsSet.forEach(i => i.destroy());
         indicatorsSet.clear();
+        if (label === Labels.ICONS)
+            this._decorated.clear();
     }
 
     _decorateIcon(parentIcon, signalLabel) {
         const indicator = new AppIconIndicators.UnityIndicator(parentIcon);
         const indicatorsSet = this._indicatorsSet(signalLabel);
         indicatorsSet.add(indicator);
+        if (signalLabel === Labels.ICONS)
+            this._decorated.set(parentIcon, indicator);
         this._signals.addWithLabel(signalLabel, parentIcon, 'destroy', () => {
-            indicatorsSet.delete(indicator);
+            // The indicator may already be gone if the icon left the grid first.
+            if (!indicatorsSet.delete(indicator))
+                return;
+            this._decorated?.delete(parentIcon);
             indicator.destroy();
         });
     }
@@ -80,22 +90,33 @@ export class AppIconsDecorator {
         const {appDisplay} = dockManager.overviewControls;
 
         const decorateAppIcons = () => {
-            this._signals.removeWithLabel(Labels.ICONS);
-            this._clearIndicators(Labels.ICONS);
+            this._signals.removeWithLabel(Labels.FOLDERS);
 
-            const decorateViewIcons = view => {
-                const items = view.getAllItems();
-                items.forEach(i => {
+            const current = new Set();
+            const collectViewIcons = view => {
+                view.getAllItems().forEach(i => {
                     if (i instanceof AppDisplay.AppIcon) {
-                        this._decorateIcon(i, Labels.ICONS);
+                        current.add(i);
                     } else if (i instanceof AppDisplay.FolderIcon) {
-                        decorateViewIcons(i.view);
-                        this._signals.addWithLabel(Labels.ICONS, i.view,
+                        collectViewIcons(i.view);
+                        this._signals.addWithLabel(Labels.FOLDERS, i.view,
                             'view-loaded', () => decorateAppIcons());
                     }
                 });
             };
-            decorateViewIcons(appDisplay);
+            collectViewIcons(appDisplay);
+
+            this._decorated.forEach((indicator, icon) => {
+                if (current.has(icon))
+                    return;
+                this._indicators.delete(indicator);
+                indicator.destroy();
+                this._decorated.delete(icon);
+            });
+            current.forEach(icon => {
+                if (!this._decorated.has(icon))
+                    this._decorateIcon(icon, Labels.ICONS);
+            });
         };
 
         this._signals.add(appDisplay, 'view-loaded', () => decorateAppIcons());

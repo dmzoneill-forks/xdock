@@ -63,6 +63,13 @@ import * as ExtensionUtils from 'resource:///org/gnome/shell/misc/extensionUtils
 
 const IDENTIFIER_UUID = '130cbc66-235c-4bd6-8571-98d2d8bba5e2';
 
+// Preserve valid margins across extension disable/enable cycles.
+let savedMargins = {};
+
+function structuredCloneMargins(margins) {
+    return JSON.parse(JSON.stringify(margins));
+}
+
 export class DesktopIconsUsableAreaClass {
     _checkIfExtensionIsEnabled(extension) {
         return (extension?.state === ExtensionUtils.ExtensionState.ENABLED) ||
@@ -73,7 +80,7 @@ export class DesktopIconsUsableAreaClass {
         this._UUID = extension.uuid;
         this._extensionManager = Main.extensionManager;
         this._timedMarginsID = 0;
-        this._margins = {};
+        this._margins = structuredCloneMargins(savedMargins);
         this._emID = this._extensionManager.connect('extension-state-changed', (_obj, ext) => {
             if (!ext)
                 return;
@@ -90,6 +97,9 @@ export class DesktopIconsUsableAreaClass {
             // and enabled again without notification
             this._changedMargins();
         });
+
+        if (Object.keys(this._margins).length > 0)
+            this._changedMargins();
     }
 
     /**
@@ -105,12 +115,22 @@ export class DesktopIconsUsableAreaClass {
      * @param {int} right Right margin in pixels
      */
     setMargins(monitor, top, bottom, left, right) {
+        const previous = this._margins[monitor];
+
+        if (previous &&
+            previous.top === top &&
+            previous.bottom === bottom &&
+            previous.left === left &&
+            previous.right === right)
+            return;
+
         this._margins[monitor] = {
             top,
             bottom,
             left,
             right,
         };
+        savedMargins = structuredCloneMargins(this._margins);
         this._changedMargins();
     }
 

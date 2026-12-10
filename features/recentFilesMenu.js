@@ -287,6 +287,10 @@ export class RecentFilesMenu extends PopupMenu.PopupMenu {
     constructor(source) {
         super(source, 0.5, Utils.getPosition());
 
+        this.sourceActor = source;
+        this.actor.reactive = true;
+        this.actor.can_focus = true;
+
         this._source = source;
         this._app = source.app;
 
