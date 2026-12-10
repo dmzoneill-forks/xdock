@@ -24,7 +24,8 @@ globalThis.N_ = (s) => s;
 if (!String.prototype.format) {
     String.prototype.format = function (...args) {
         let i = 0;
-        return this.replace(/%[sd]/g, () => args[i++] ?? '');
+        return this.replace(/%%|%[sd]/g, match =>
+            match === '%%' ? '%' : args[i++] ?? '');
     };
 }
 
@@ -219,6 +220,7 @@ import {
     DockShowAppsIcon,
     makeAppIcon,
     itemShowLabel,
+    updateIconAccessibleName,
 } from '../appIcons.js';
 
 import {Docking, Locations, Utils, WindowPreview} from '../imports.js';
@@ -568,6 +570,34 @@ describe('computeTooltipMaxWidth', () => {
 
     test('very large px limit lets percentage through', () => {
         expect(computeTooltipMaxWidth(1920, 50, 9999)).toBe(960);
+    });
+});
+
+// ---------------------------------------------------------------------------
+// updateIconAccessibleName
+// ---------------------------------------------------------------------------
+describe('updateIconAccessibleName', () => {
+    test('combines hotkey, urgency, notifications, and progress', () => {
+        const set = jest.fn();
+        const labelSet = jest.fn();
+        const icon = {
+            app: {get_name: () => 'Files'},
+            urgent: true,
+            set,
+            labelActor: {set: labelSet},
+        };
+
+        updateIconAccessibleName({
+            icon,
+            overlayNumber: 3,
+            indicatorCount: 1,
+            progress: 0.5,
+        });
+
+        const accessibleName =
+            '3: Files, needs attention, 1 unread notification, 50% complete';
+        expect(set).toHaveBeenCalledWith({accessibleName});
+        expect(labelSet).toHaveBeenCalledWith({accessibleName});
     });
 });
 
