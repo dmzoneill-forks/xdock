@@ -44,7 +44,9 @@ export class FileManager1Client {
                     this._updateWindows();
                     this._updateLocationMap();
                 }
-            }, this._cancellable);
+            }, this._cancellable,
+            // Follow the file manager only while it is running. Do not start it at login.
+            Gio.DBusProxyFlags.DO_NOT_AUTO_START);
 
         this._signalsHandler.add([
             this._proxy,
