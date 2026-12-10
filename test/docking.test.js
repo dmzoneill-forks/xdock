@@ -5741,10 +5741,23 @@ describe('Coverage boost — real instance exercises', () => {
         manager.settings.emit('changed::show-show-apps-button', 'show-show-apps-button');
     });
 
-    test('DockManager settings changed::dock-fixed callback', () => {
+    test('dock-fixed updates visibility before autohide barriers', () => {
         const ext = _createCoverageMockExtension();
         manager = new DockManager(ext);
+        const dock = manager.mainDock;
+        dock._untrackDock = jest.fn();
+        dock._trackDock = jest.fn();
+        const updateVisibility = jest.spyOn(dock, '_updateVisibilityMode')
+            .mockImplementation(() => {});
+        const updateBarriers = jest.spyOn(dock, '_updateAutoHideBarriers')
+            .mockImplementation(() => {});
+
         manager.settings.emit('changed::dock-fixed', 'dock-fixed');
+
+        expect(updateVisibility).toHaveBeenCalled();
+        expect(updateBarriers).toHaveBeenCalled();
+        expect(updateVisibility.mock.invocationCallOrder[0])
+            .toBeLessThan(updateBarriers.mock.invocationCallOrder[0]);
     });
 
     test('DockManager settings changed::manualhide callback', () => {
