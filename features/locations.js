@@ -562,6 +562,22 @@ class MountableVolumeAppInfo extends LocationAppInfo {
         const removable = this.mount ?? this.volume;
         this.name = removable.get_name();
         this.icon = removable.get_icon();
+        if (this.icon instanceof Gio.FileIcon) {
+            const {icon} = this;
+            // autorun.inf can point to an icon file that no longer exists.
+            // Keep the volume visible in the dock by falling back to its
+            // themed icon when that file cannot be queried.
+            icon.get_file().query_info_async(
+                Gio.FILE_ATTRIBUTE_STANDARD_TYPE,
+                Gio.FileQueryInfoFlags.NONE,
+                GLib.PRIORITY_LOW,
+                this.cancellable
+            ).catch(e => {
+                if (e.matches(Gio.IOErrorEnum, Gio.IOErrorEnum.NOT_FOUND) &&
+                    this.icon === icon)
+                    this.icon = this.volume.get_icon();
+            });
+        }
 
         this.location = this.mount?.get_default_location() ??
             this.volume.get_activation_root();
