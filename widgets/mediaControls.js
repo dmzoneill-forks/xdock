@@ -103,8 +103,19 @@ class MediaControlsOverlay extends St.BoxLayout {
         // Hover management on the overlay itself
         this._signalsHandler.add(this, 'enter-event', () => this._onOverlayEnter());
         this._signalsHandler.add(this, 'leave-event', () => this._onOverlayLeave());
+        this._signalsHandler.add(this, 'button-press-event',
+            (_actor, event) => this._onButtonPress(event));
 
         this.connect('destroy', () => this._onDestroy());
+    }
+
+    _onButtonPress(event) {
+        if (event?.get_button?.() !== Clutter.BUTTON_SECONDARY)
+            return Clutter.EVENT_PROPAGATE;
+
+        this.forceHide();
+        this._source.popupMenu?.();
+        return Clutter.EVENT_STOP;
     }
 
     /**
