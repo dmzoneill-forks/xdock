@@ -400,7 +400,10 @@ const DockedDash = GObject.registerClass({
             // (like moving th panel at the bottom)
             global.display,
             'workareas-changed',
-            this._resetPosition.bind(this),
+            () => {
+                this._resetPosition();
+                this._updateUnredirect();
+            },
         ], [
             global.display,
             'in-fullscreen-changed',
@@ -412,7 +415,10 @@ const DockedDash = GObject.registerClass({
             // Monitor windows overlapping
             this._intellihide,
             'status-changed',
-            this._updateDashVisibility.bind(this),
+            () => {
+                this._updateDashVisibility();
+                this._updateUnredirect();
+            },
         ], [
             this.dash,
             'menu-opened',
@@ -1010,14 +1016,29 @@ const DockedDash = GObject.registerClass({
         if (this._monitor.inFullscreen)
             return true;
 
-        const {x, y, width, height} = this._monitor;
+        const workArea = Main.layoutManager.getWorkAreaForMonitor?.(this._monitor.index);
+        if (workArea && (workArea.width !== this._monitor.width ||
+            workArea.height !== this._monitor.height))
+            return false;
+
+        const {x, y, width, height} = workArea ?? this._monitor;
+        const activeWorkspace = global.workspace_manager.get_active_workspace?.();
         const windowActors = global.get_window_actors?.() ?? [];
 
         for (let i = windowActors.length - 1; i >= 0; i--) {
             const windowActor = windowActors[i];
             const metaWindow = windowActor.get_meta_window?.();
+            const wmApp = metaWindow?.get_gtk_application_id?.();
 
-            if (!windowActor.visible || !metaWindow)
+            if (!windowActor.visible || !metaWindow ||
+                metaWindow.get_window_type?.() === Meta.WindowType.DESKTOP ||
+                (wmApp && ['com.rastersoft.ding', 'com.desktop.ding'].includes(wmApp) &&
+                    metaWindow.is_skip_taskbar?.()) ||
+                metaWindow.get_title?.() === 'wl-clipboard' ||
+                (activeWorkspace && metaWindow.located_on_workspace &&
+                    !metaWindow.located_on_workspace(activeWorkspace)) ||
+                (metaWindow.showing_on_its_workspace &&
+                    !metaWindow.showing_on_its_workspace()))
                 continue;
 
             const rect = metaWindow.get_buffer_rect?.();
@@ -1031,7 +1052,8 @@ const DockedDash = GObject.registerClass({
             if (!overlapsMonitor)
                 continue;
 
-            return rect.x <= x &&
+            return rect.width > 0 && rect.height > 0 &&
+                rect.x <= x &&
                 rect.x + rect.width >= x + width &&
                 rect.y <= y &&
                 rect.y + rect.height >= y + height;
@@ -2863,6 +2885,10 @@ export class DockManager {
             () => this._updateUnredirect(),
         ], [
             global.display,
+            'workareas-changed',
+            () => this._updateUnredirect(),
+        ], [
+            global.display,
             'restacked',
             () => this._updateUnredirect(),
         ], [
@@ -3756,12 +3782,16 @@ export class DockManager {
         const dock = new DockedDash(params);
         this._allDocks.push(dock);
 
+        const intellihideId = dock._intellihide.connect('status-changed',
+            () => this._updateUnredirect());
+
         // connect app icon into the view selector
         dock.dash.showAppsButton.connectObject('notify::checked',
             button => this._onShowAppsButtonToggled(button), dock);
 
         const id = dock.connect('destroy', () => {
             dock.disconnect(id);
+            dock._intellihide.disconnect(intellihideId);
             const index = this._allDocks.indexOf(dock);
             if (index !== -1)
                 this._allDocks.splice(index, 1);
