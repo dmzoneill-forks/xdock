@@ -1180,6 +1180,11 @@
       <summary>Maximum width in pixels for application tooltips</summary>
       <description>Maximum width in pixels for application tooltips (200-1200).</description>
     </key>
+    <key type="i" name="tooltip-max-width-percent">
+      <default>60</default>
+      <summary>Maximum application tooltip width as a percentage</summary>
+      <description>Maximum application tooltip width as a percentage of the monitor width (20-100).</description>
+    </key>
     <key type="d" name="spring-overshoot-clamp">
       <default>1.15</default>
       <summary>Maximum overshoot value for spring slide animations</summary>

@@ -1689,6 +1689,9 @@ const DockSettings = GObject.registerClass({
         this._settings.bind('tooltip-max-width-px',
             this._builder.get_object('tooltip_max_width_scale').get_adjustment(),
             'value', Gio.SettingsBindFlags.DEFAULT);
+        this._settings.bind('tooltip-max-width-percent',
+            this._builder.get_object('tooltip_max_width_spinbutton'),
+            'value', Gio.SettingsBindFlags.DEFAULT);
 
         this._settings.bind('disable-overview-on-startup',
             this._builder.get_object('show_overview_on_startup_switch'),
