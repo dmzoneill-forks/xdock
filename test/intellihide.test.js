@@ -111,6 +111,7 @@ describe('IntellihideMode', () => {
         expect(IntellihideMode.FOCUS_APPLICATION_WINDOWS).toBe(1);
         expect(IntellihideMode.MAXIMIZED_WINDOWS).toBe(2);
         expect(IntellihideMode.ALWAYS_ON_TOP).toBe(3);
+        expect(IntellihideMode.ALL_WINDOWS_ON_MONITOR).toBe(4);
     });
 
     test('is frozen', () => {
@@ -720,6 +721,38 @@ describe('Intellihide', () => {
 
         ih.enable();
         expect(ih._status).toBe(OverlapStatus.TRUE);
+    });
+
+    test('ALL_WINDOWS_ON_MONITOR hides for any visible window on the dock monitor', () => {
+        Settings.set('intellihide-mode', IntellihideMode.ALL_WINDOWS_ON_MONITOR);
+
+        ih = new Intellihide(0);
+        ih._targetBox = {x1: 0, y1: 900, x2: 1920, y2: 1080};
+
+        const wa = createMockWindowActor({
+            frameRect: {x: 0, y: 0, width: 800, height: 600},
+            monitor: 0,
+        });
+        _windowActors.push(wa);
+
+        ih.enable();
+        expect(ih._status).toBe(OverlapStatus.TRUE);
+    });
+
+    test('ALL_WINDOWS_ON_MONITOR ignores windows on another monitor', () => {
+        Settings.set('intellihide-mode', IntellihideMode.ALL_WINDOWS_ON_MONITOR);
+
+        ih = new Intellihide(0);
+        ih._targetBox = {x1: 0, y1: 900, x2: 1920, y2: 1080};
+
+        const wa = createMockWindowActor({
+            frameRect: {x: 1920, y: 0, width: 800, height: 600},
+            monitor: 1,
+        });
+        _windowActors.push(wa);
+
+        ih.enable();
+        expect(ih._status).toBe(OverlapStatus.FALSE);
     });
 
     test('windows on different workspace are excluded', () => {

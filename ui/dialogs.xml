@@ -711,6 +711,13 @@
                             <signal name="toggled" handler="always_on_top_radio_button_toggled_cb" />
                           </object>
                         </child>
+                        <child>
+                          <object class="GtkCheckButton" id="all_windows_on_monitor_radio_button">
+                            <property name="label" translatable="yes">Any window on this monitor</property>
+                            <property name="group">all_windows_radio_button</property>
+                            <signal name="toggled" handler="all_windows_on_monitor_radio_button_toggled_cb" />
+                          </object>
+                        </child>
                         <layout>
                           <property name="column">0</property>
                           <property name="row">2</property>

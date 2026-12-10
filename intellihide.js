@@ -27,6 +27,7 @@ export const IntellihideMode = Object.freeze({
     FOCUS_APPLICATION_WINDOWS: 1,
     MAXIMIZED_WINDOWS: 2,
     ALWAYS_ON_TOP: 3,
+    ALL_WINDOWS_ON_MONITOR: 4,
 });
 
 // List of windows type taken into account. Order is important (keep the original
@@ -288,6 +289,12 @@ export class Intellihide {
                     const win = windows[i].get_meta_window();
 
                     if (win) {
+                        if (Settings.get('intellihide-mode') === IntellihideMode.ALL_WINDOWS_ON_MONITOR &&
+                            win.get_monitor() === this._monitorIndex) {
+                            overlaps = OverlapStatus.TRUE;
+                            break;
+                        }
+
                         const rect = win.get_frame_rect();
 
                         if (rectsOverlap(rect, this._targetBox)) {
