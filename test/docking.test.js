@@ -3842,6 +3842,57 @@ describe('DockManager full instantiation', () => {
         expect(dock._unredirectDisabled).toBe(false);
     });
 
+    test('_monitorMayBeScannedOut ignores monitors with reserved work area', () => {
+        const ext = _createCoverageMockExtension();
+        manager = new DockManager(ext);
+        const dock = manager.mainDock;
+        dock._monitor = {index: 0, x: 0, y: 0, width: 1920, height: 1080, inFullscreen: false};
+
+        const getWorkArea = Main.layoutManager.getWorkAreaForMonitor;
+        Main.layoutManager.getWorkAreaForMonitor = () => ({
+            x: 0,
+            y: 24,
+            width: 1920,
+            height: 1056,
+        });
+
+        expect(dock._monitorMayBeScannedOut()).toBe(false);
+        Main.layoutManager.getWorkAreaForMonitor = getWorkArea;
+    });
+
+    test('_monitorMayBeScannedOut detects a covering application window', () => {
+        const ext = _createCoverageMockExtension();
+        manager = new DockManager(ext);
+        const dock = manager.mainDock;
+        dock._monitor = {index: 0, x: 0, y: 0, width: 1920, height: 1080, inFullscreen: false};
+
+        const getWorkArea = Main.layoutManager.getWorkAreaForMonitor;
+        Main.layoutManager.getWorkAreaForMonitor = () => ({
+            x: 0,
+            y: 0,
+            width: 1920,
+            height: 1080,
+        });
+        const getWindowActors = global.get_window_actors;
+        const metaWindow = {
+            get_buffer_rect: () => ({x: 0, y: 0, width: 1920, height: 1080}),
+            get_window_type: () => Meta.WindowType.NORMAL,
+            get_gtk_application_id: () => null,
+            get_title: () => 'Test window',
+            get_wm_class: () => 'TestWindow',
+            get_workspace: () => ({active: true}),
+            showing_on_its_workspace: () => true,
+        };
+        global.get_window_actors = () => [{
+            visible: true,
+            get_meta_window: () => metaWindow,
+        }];
+
+        expect(dock._monitorMayBeScannedOut()).toBe(true);
+        global.get_window_actors = getWindowActors;
+        Main.layoutManager.getWorkAreaForMonitor = getWorkArea;
+    });
+
     test('dock _onMagnificationChanged enabled', () => {
         const ext = createMockExtension();
         manager = new DockManager(ext);
