@@ -83,17 +83,6 @@ export class ThemeManager {
         this._customizedBorder = {red: 0, green: 0, blue: 0, alpha: 0};
         this._transparency = new Transparency(dock);
 
-        this._signalsHandler.add([
-            // update :overview pseudoclass
-            Main.overview,
-            'showing',
-            this._onOverviewShowing.bind(this),
-        ], [
-            Main.overview,
-            'hiding',
-            this._onOverviewHiding.bind(this),
-        ]);
-
         this._signalsHandler.addWithLabel(Labels.THEME_CHANGED,
             St.ThemeContext.get_for_stage(global.stage), 'changed',
             () => this._queueUpdateCustomTheme());
@@ -119,12 +108,6 @@ export class ThemeManager {
             () => maybeUpdateCustomTheme());
 
         maybeUpdateCustomTheme();
-
-        // Set the initial overview pseudo-class state.
-        if (Main.overview.visible)
-            this._onOverviewShowing();
-        else
-            this._onOverviewHiding();
 
         // Set up wallpaper-adaptive color if enabled
         this._wallpaperExtractor = null;
@@ -166,14 +149,6 @@ export class ThemeManager {
                     this.updateCustomTheme();
                 return GLib.SOURCE_REMOVE;
             });
-    }
-
-    _onOverviewShowing() {
-        this._actor.add_style_pseudo_class('overview');
-    }
-
-    _onOverviewHiding() {
-        this._actor.remove_style_pseudo_class('overview');
     }
 
     _updateDashOpacity() {
@@ -921,7 +896,7 @@ class Transparency {
     }
 
     _dockIsNear() {
-        if (this._dockActor.has_style_pseudo_class('overview'))
+        if (Main.overview.visibleTarget)
             return false;
         /* Get all the windows in the active workspace that are in the primary monitor and visible */
         const activeWorkspace = global.workspace_manager.get_active_workspace();
