@@ -2,6 +2,7 @@ import {jest} from '@jest/globals';
 import * as Settings from '../platform/settings.js';
 import {St, Clutter, GLib, Meta, GObject, Shell, Gio} from '../dependencies/gi.js';
 import {Main, Layout, PointerWatcher, AppFavorites, OverviewControls, WorkspaceSwitcherPopup} from '../dependencies/shell/ui.js';
+import {AnimationUtils} from '../dependencies/shell/misc.js';
 import {Utils} from '../imports.js';
 
 // GJS String.prototype.format polyfill (needed by DockManager._mapExternalSetting)
@@ -384,6 +385,25 @@ describe('IconAnimator', () => {
         Settings.set('icon-animator-duration', 2000);
         animator._updateSettings();
         expect(animator._timeline.duration).toBe(2000);
+    });
+
+    test('does not run or redraw when global animations are disabled', () => {
+        const originalAdjust = AnimationUtils.adjustAnimationTime;
+        AnimationUtils.adjustAnimationTime = () => 0;
+        const target = new Clutter.Actor();
+        target.rotation_angle_z = 12;
+        const disabledAnimator = new IconAnimator(new Clutter.Actor());
+        const start = jest.spyOn(disabledAnimator._timeline, 'start');
+        disabledAnimator.addAnimation(target, 'wiggle');
+        disabledAnimator.start();
+        disabledAnimator._timeline.emit('new-frame');
+
+        expect(disabledAnimator._animationsEnabled).toBe(false);
+        expect(start).not.toHaveBeenCalled();
+        expect(target.rotation_angle_z).toBe(0);
+
+        disabledAnimator.destroy();
+        AnimationUtils.adjustAnimationTime = originalAdjust;
     });
 });
 
@@ -4968,6 +4988,57 @@ describe('Coverage boost — real instance exercises', () => {
             get_scroll_direction: () => Clutter.ScrollDirection.UP,
         });
         Main.overview.visible = false;
+    });
+
+    test('scroll workspace switch works in overview windows view', () => {
+        Settings.set('scroll-action', 2);
+        const ext = _createCoverageMockExtension();
+        manager = new DockManager(ext);
+        const dock = manager.mainDock;
+        const controls = manager.overviewControls;
+        const originalMove = Main.wm.actionMoveWorkspace;
+        const originalWorkspace = global.workspace_manager.get_active_workspace;
+        Main.wm.actionMoveWorkspace = jest.fn();
+        global.workspace_manager.get_active_workspace = () => ({
+            get_neighbor: () => ({index: () => 1}),
+        });
+        controls._stateAdjustment.value = OverviewControls.ControlsState.WINDOW_PICKER;
+        controls._searchController.searchActive = false;
+        Main.overview.visible = true;
+        dock._optionalScrollWorkspaceSwitchDeadTimeId = 0;
+        dock._box.emit('scroll-event', {
+            get_scroll_direction: () => Clutter.ScrollDirection.DOWN,
+        });
+
+        expect(Main.wm.actionMoveWorkspace).toHaveBeenCalled();
+
+        Main.wm.actionMoveWorkspace = originalMove;
+        global.workspace_manager.get_active_workspace = originalWorkspace;
+        Main.overview.visible = false;
+    });
+
+    test('scroll workspace switch reverses horizontal direction in RTL', () => {
+        Settings.set('scroll-action', 2);
+        const ext = _createCoverageMockExtension();
+        manager = new DockManager(ext);
+        const dock = manager.mainDock;
+        const originalDirection = Clutter.get_default_text_direction;
+        const originalWorkspace = global.workspace_manager.get_active_workspace;
+        const getNeighbor = jest.fn(() => ({index: () => 1}));
+        Clutter.get_default_text_direction = () => Clutter.TextDirection.RTL;
+        global.workspace_manager.get_active_workspace = () => ({get_neighbor: getNeighbor});
+        global.workspace_manager.layout_columns = 1;
+        global.workspace_manager.layout_rows = 1;
+        Main.overview.visible = false;
+        dock._optionalScrollWorkspaceSwitchDeadTimeId = 0;
+        dock._box.emit('scroll-event', {
+            get_scroll_direction: () => Clutter.ScrollDirection.DOWN,
+        });
+
+        expect(getNeighbor).toHaveBeenCalledWith(Meta.MotionDirection.LEFT);
+
+        Clutter.get_default_text_direction = originalDirection;
+        global.workspace_manager.get_active_workspace = originalWorkspace;
     });
 
     // --- _onMagnificationChanged ---
