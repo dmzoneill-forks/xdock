@@ -73,7 +73,7 @@ const {gettext: __} = Extension;
 const {signals: Signals} = imports;
 
 // Defaults kept as fallbacks; live values come from DockManager.settings
-const DOCK_DWELL_EDGE_PX = 2;
+const DOCK_DWELL_EDGE_PX = 4;
 const DOCK_DWELL_CHECK_INTERVAL = 100;
 const POINTER_LEAVE_CHECK_INTERVAL = 100;
 const ICON_ANIMATOR_DURATION = 3000;

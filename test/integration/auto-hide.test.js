@@ -87,11 +87,11 @@ function getTests() {
             },
         },
         {
-            name: 'dock-edge-dwell-width default is 2',
+            name: 'dock-edge-dwell-width default is 4',
             fn() {
                 const settings = getXDockSettings();
                 const val = settings.get_int('dock-edge-dwell-width');
-                assert(val === 2, 'dock-edge-dwell-width default should be 2, got: ' + val);
+                assert(val === 4, 'dock-edge-dwell-width default should be 4, got: ' + val);
             },
         },
         {
