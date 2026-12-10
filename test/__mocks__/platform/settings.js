@@ -54,6 +54,8 @@ const _defaults = {
     'custom-theme-shrink': false,
     'force-straight-corner': false,
     'custom-border-radius': -1,
+    'preferred-monitor-by-connector': 'primary',
+    'preferred-monitor-by-serial': '',
 };
 
 let _store = {};

@@ -3380,7 +3380,8 @@ describe('DockManager full instantiation', () => {
             'group-apps', 'always-center-icons',
             'isolate-locations', 'intellihide-mode', 'spring-animations',
             'spring-stiffness', 'spring-damping', 'spring-overshoot-clamp',
-            'preferred-monitor-by-connector', 'hide-missing-preferred-monitor', 'monitor-positions',
+            'preferred-monitor-by-connector', 'preferred-monitor-by-serial',
+            'hide-missing-preferred-monitor', 'monitor-positions',
             'secondary-dock-enabled', 'secondary-dock-position',
             'show-icons-emblems', 'user-categories', 'dock-order',
             'shortcut', 'shortcut-timeout', 'dock-tiling-enabled',
@@ -3525,6 +3526,32 @@ describe('DockManager full instantiation', () => {
         expect(manager._allDocks.length).toBeGreaterThan(0);
         expect(manager.settings).toBeDefined();
         expect(manager.extension).toBe(ext);
+    });
+
+    test('resolves a unique preferred monitor serial to its current connector', () => {
+        const ext = createMockExtension();
+        manager = new DockManager(ext);
+        Settings._setMany({
+            'preferred-monitor-by-connector': 'DP-2',
+            'preferred-monitor-by-serial': 'serial-secondary',
+        });
+
+        const monitorManager = {
+            get_monitors: () => [
+                {
+                    is_active: () => true,
+                    get_serial: () => 'serial-primary',
+                    get_connector: () => 'DP-3',
+                },
+                {
+                    is_active: () => true,
+                    get_serial: () => 'serial-secondary',
+                    get_connector: () => 'DP-4',
+                },
+            ],
+        };
+
+        expect(manager._getPreferredMonitorConnector(monitorManager)).toBe('DP-4');
     });
 
     test('created dock has expected properties', () => {
