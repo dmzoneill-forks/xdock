@@ -6,6 +6,7 @@ import {
     Clutter,
     Cogl,
     GLib,
+    GObject,
     Meta,
     St,
 } from './dependencies/gi.js';

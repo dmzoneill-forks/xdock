@@ -1263,12 +1263,13 @@ export const DockDash = GObject.registerClass({
 
         let adjustment, delta = 0;
 
-        if (this._isHorizontal)
+        if (this._isHorizontal) {
             adjustment = this._scrollView.get_hadjustment?.() ??
                 this._scrollView.get_hscroll_bar().get_adjustment();
-        else
+        } else {
             adjustment = this._scrollView.get_vadjustment?.() ??
                 this._scrollView.get_vscroll_bar().get_adjustment();
+        }
 
         const increment = adjustment.step_increment;
         const [dx, dy] = event.get_scroll_delta();
