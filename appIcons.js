@@ -644,7 +644,7 @@ export const DockAbstractAppIcon = GObject.registerClass({
 
         let direction = null;
 
-        switch (scrollEvent.direction) {
+        switch (scrollEvent.get_scroll_direction()) {
         case Clutter.ScrollDirection.UP:
             direction = Meta.MotionDirection.UP;
             break;
@@ -652,7 +652,7 @@ export const DockAbstractAppIcon = GObject.registerClass({
             direction = Meta.MotionDirection.DOWN;
             break;
         case Clutter.ScrollDirection.SMOOTH: {
-            const [, dy] = Clutter.get_current_event().get_scroll_delta();
+            const [, dy] = scrollEvent.get_scroll_delta();
             if (dy < 0)
                 direction = Meta.MotionDirection.UP;
             else if (dy > 0)
@@ -660,6 +660,9 @@ export const DockAbstractAppIcon = GObject.registerClass({
         }
             break;
         }
+
+        if (direction === null)
+            return Clutter.EVENT_PROPAGATE;
 
         if (!Main.overview.visible) {
             const reversed = direction === Meta.MotionDirection.UP;
